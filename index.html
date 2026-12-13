@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CBUNI 調整履歴</title>
+<meta name="claude:search" content="コズミックブレイクユニバーサル（CBUNI）の公式メンテナンス記事から集めた、機体ごとのバランス調整・不具合修正・新機体登場の履歴を検索できるページ。機体名やパーツ名で検索し、区分や年で絞り込み、月ごとの調整件数の棒グラフから時期を選べる。白地に赤のアクセントの、ロボットの仕様書風の一覧。パッチノート検索、アップデート履歴データベースとも呼べる。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#e9edf1);--mut:light-dark(#5b6570,#9aa5b1);--steel:light-dark(#e4e8ec,#1b2229);--line:light-dark(#d3d9df,#2a333c);--red:light-dark(#d9261c,#ff5a4e);--blue:light-dark(#1f5fd6,#6ea0ff);--gold:light-dark(#b7791f,#e6b450)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--steel);border-bottom:3px solid var(--red)}
+h1{font:700 clamp(32px,5vw,52px)/1.05 "Chakra Petch","Noto Sans JP",sans-serif;margin:0 0 8px}
+.lead{margin:0;color:var(--mut);max-width:70ch}
+.notice{margin:14px 0 0;max-width:70ch;padding:10px 14px;border-left:4px solid var(--gold);background:var(--bg);font-size:14px}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:24px 0 18px}
+.fig{border-top:2px solid var(--ink);padding-top:6px}
+.fig b{display:block;font:700 clamp(24px,3.4vw,40px)/1.1 "Chakra Petch",sans-serif}
+.fig span{font-size:13px;color:var(--mut)}
+.fig.r{border-color:var(--red)}.fig.r b{color:var(--red)}
+#chart{display:flex;align-items:flex-end;gap:2px;height:clamp(120px,22vw,200px);border-bottom:1px solid var(--ink)}
+#chart button{flex:1;border:0;padding:0;background:none;height:100%;display:flex;flex-direction:column;justify-content:flex-end;cursor:pointer}
+#chart i{display:block;width:100%}
+#chart .a{background:var(--red)}#chart .f{background:var(--blue)}#chart .n{background:var(--gold)}
+#chart button:hover i,#chart button:focus-visible i{filter:brightness(1.25)}
+#chart button.on{outline:2px solid var(--ink);outline-offset:1px}
+#yrs{display:flex;font-size:13px;color:var(--mut)}
+#yrs span{border-left:1px solid var(--line);padding-left:3px}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--mut);margin-top:8px}
+.key i{display:inline-block;width:10px;height:10px;margin-right:4px;vertical-align:-1px}
+.ctl{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px;align-items:end}
+label{font-size:13px;color:var(--mut);display:block}
+input,select,button{font:inherit;color:inherit}
+input[type=search],select{width:100%;height:44px;font-size:16px;padding:0 12px;border:2px solid var(--ink);border-radius:0;background:var(--bg)}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{min-height:44px;padding:0 14px;border:2px solid var(--ink);background:var(--bg);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.chip.x{border-color:var(--red);color:var(--red)}
+#status{margin:16px 0 8px;font-weight:700}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mut);font-weight:500;border-bottom:2px solid var(--ink);padding:6px 8px}
+td{border-bottom:1px solid var(--line);padding:8px;vertical-align:top}
+td.d{white-space:nowrap;font-variant-numeric:tabular-nums}
+td.m button{border:0;background:none;padding:0;color:var(--blue);text-decoration:underline;cursor:pointer;text-align:left;font-weight:500}
+.tag{display:inline-block;font-size:13px;padding:0 6px;border:1px solid currentColor;white-space:nowrap}
+.tag.調整{color:var(--red)}.tag.修正{color:var(--blue)}.tag.登場{color:var(--gold)}.tag.その他{color:var(--mut)}
+td a{color:var(--mut);font-size:13px}
+#more{margin:16px 0;min-height:44px;padding:0 20px;border:2px solid var(--ink);background:var(--bg);cursor:pointer}
+footer{border-top:1px solid var(--line);color:var(--mut);font-size:13px}
+footer ul{margin:0;padding-left:1.2em}
+@media(max-width:600px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.ctl{grid-template-columns:minmax(0,1fr)}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;white-space:normal;color:var(--mut);font-size:13px}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>CBUNI 調整履歴</h1>
+<p class="lead" id="lead">公式サイトのメンテナンス記事から、機体ごとのバランス調整・不具合修正・新機体の登場を集めました。</p>
+<p class="notice" role="note"><strong>ご注意：</strong>このページは、公式サイトの情報を生成AIを利用して簡易的にまとめたものです。拾い漏れや誤表記のおそれがあります。各行に情報源の記事へのリンクを載せているので、正確な情報はそちらから確認してください。</p>
+<div class="figs" id="figs"></div>
+<div id="chart" role="group" aria-label="月ごとの件数。棒を押すとその月に絞り込み"></div>
+<div id="yrs"></div>
+<div class="key"><span><i style="background:var(--red)"></i>調整</span><span><i style="background:var(--blue)"></i>修正</span><span><i style="background:var(--gold)"></i>新機体・登場</span><span>棒を押すとその月だけ表示</span></div>
+</div></header>
+<main class="band"><div class="wrap">
+<div class="ctl">
+<div><label for="q">機体名・パーツ名・内容で検索</label><input type="search" id="q" list="ml" placeholder="例：ホバリオン、ハンドガン、射程" autocomplete="off"><datalist id="ml"></datalist></div>
+<div><label for="yr">年</label><select id="yr"><option value="">すべての年</option></select></div>
+</div>
+<div class="chips" id="chips"></div>
+<p id="status" aria-live="polite">データを読み込んでいます…</p>
+<div class="scroll"><table class="stack"><thead><tr><th>日付</th><th>機体</th><th>区分</th><th>パーツ・武器</th><th>内容</th><th>記事</th></tr></thead><tbody id="tb"></tbody></table></div>
+<button id="more" hidden>さらに表示</button>
+</div></main>
+<footer class="band"><div class="wrap">
+<ul>
+<li>出典は公式サイトのお知らせ「メンテナンス」タブの記事です。2021/01〜02の記事はβテスト期間のもので、正式サービス後と数値が違う場合があります。</li>
+<li>調整表が画像の記事はスクリーンショットから読み取りました。大事な数値は元の記事で確かめてください。</li>
+<li>機体名・パーツ名は、記事によって書き方が違うものを代表の表記にそろえています。変更内容の文中の名前は記事の書き方のままです。</li>
+<li>「ゴールドに登場」とだけある回は、新規実装か再登場かを区別していません。</li>
+<li>「その他」はシステム変更やイベントのお知らせなどで、最初は表示していません。</li>
+</ul>
+</div></footer>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CATS=[['調整','調整'],['修正','修正'],['登場','新機体・登場'],['その他','その他']];
+const st={q:'',yr:'',mon:'',mach:'',cats:new Set(['調整','修正','登場']),n:100};
+try{const s=JSON.parse(localStorage.getItem('cbuni-hist')||'null');if(s){st.cats=new Set(s.cats);}}catch(e){}
+let D=[];
+const save=()=>{try{localStorage.setItem('cbuni-hist',JSON.stringify({cats:[...st.cats]}))}catch(e){}};
+function chips(){
+  $('#chips').innerHTML=CATS.map(([k,l])=>`<button class="chip" data-c="${k}" aria-pressed="${st.cats.has(k)}">${l}</button>`).join('')
+   +(st.mach?`<button class="chip x" data-x="mach">機体：${esc(st.mach)} ✕</button>`:'')
+   +(st.mon?`<button class="chip x" data-x="mon">${st.mon.replace('-','年')}月 ✕</button>`:'');
+}
+function filt(){
+  const q=st.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  return D.filter(r=>st.cats.has(r[2])&&(!st.yr||r[0].startsWith(st.yr))&&(!st.mon||r[0].startsWith(st.mon))&&(!st.mach||r[1]===st.mach)&&q.every(w=>(r[1]+' '+r[3]+' '+r[4]).toLowerCase().includes(w)));
+}
+function render(){
+  chips();
+  const f=filt();
+  $('#status').textContent=f.length?`${f.length.toLocaleString()}件${f.length>st.n?`（新しい順に${st.n}件まで表示）`:''}`:'見つかりませんでした。言葉を短くするか、区分や年の絞り込みを外してください。';
+  $('#tb').innerHTML=f.slice(0,st.n).map(r=>`<tr><td class="d">${esc(r[0].replaceAll('-','/'))}</td><td class="m"><button data-m="${esc(r[1])}">${esc(r[1])}</button></td><td><span class="tag ${esc(r[2])}">${r[2]==='登場'?'新機体・登場':esc(r[2])}</span></td><td>${esc(r[3])}</td><td>${esc(r[4])}</td><td><a href="${esc(r[6])}" target="_blank" rel="noopener">${esc(r[5])}</a></td></tr>`).join('');
+  $('#more').hidden=f.length<=st.n;
+  document.querySelectorAll('#chart button').forEach(b=>b.classList.toggle('on',b.dataset.k===st.mon));
+}
+function chart(){
+  const m={};D.forEach(r=>{const k=r[0].slice(0,7);(m[k]??={調整:0,修正:0,登場:0});if(m[k][r[2]]!==undefined)m[k][r[2]]++});
+  const ks=[];let [y,mo]=D[D.length-1][0].split('-').map(Number);const [ey,em]=D[0][0].split('-').map(Number);
+  while(y<ey||(y===ey&&mo<=em)){ks.push(`${y}-${String(mo).padStart(2,'0')}`);mo++;if(mo>12){mo=1;y++}}
+  const mx=Math.max(...ks.map(k=>m[k]?m[k].調整+m[k].修正+m[k].登場:0));
+  $('#chart').innerHTML=ks.map(k=>{const v=m[k]||{調整:0,修正:0,登場:0},t=v.調整+v.修正+v.登場;return `<button data-k="${k}" title="${k.replace('-','年')}月：調整${v.調整}・修正${v.修正}・登場${v.登場}" aria-label="${k.replace('-','年')}月 ${t}件"><i class="n" style="height:${v.登場/mx*100}%"></i><i class="f" style="height:${v.修正/mx*100}%"></i><i class="a" style="height:${v.調整/mx*100}%"></i></button>`}).join('');
+  const yrs=[...new Set(ks.map(k=>k.slice(0,4)))];
+  $('#yrs').innerHTML=yrs.map(y=>`<span style="flex:${ks.filter(k=>k.startsWith(y)).length}">${y}</span>`).join('');
+  $('#yr').insertAdjacentHTML('beforeend',yrs.slice().reverse().map(y=>`<option value="${y}">${y}年</option>`).join(''));
+}
+function stats(){
+  const c=k=>D.filter(r=>r[2]===k).length;
+  const arts=new Set(D.map(r=>r[6])).size, last=D[0][0].replaceAll('-','/');
+  $('#figs').innerHTML=[['r',c('調整'),'バランス調整'],['',c('修正'),'挙動が変わる修正'],['',c('登場'),'新機体・登場'],['',arts,`記事（〜${last}）`]].map(([cl,n,l])=>`<div class="fig ${cl}"><b>${n.toLocaleString()}</b><span>${l}</span></div>`).join('');
+  $('#ml').innerHTML=[...new Set(D.map(r=>r[1]))].sort().map(n=>`<option value="${esc(n)}">`).join('');
+}
+async function load(){
+  const res=await fetch('data.json');const rd=res.body.getReader();const parts=[];let got=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;$('#status').textContent=`データを読み込んでいます… ${Math.round(got/1024)} KB`}
+  const buf=new Uint8Array(got);let o=0;for(const p of parts){buf.set(p,o);o+=p.length}
+  D=JSON.parse(new TextDecoder().decode(buf));
+}
+let tm;
+$('#q').addEventListener('input',e=>{clearTimeout(tm);tm=setTimeout(()=>{st.q=e.target.value;st.n=100;render()},150)});
+$('#yr').addEventListener('change',e=>{st.yr=e.target.value;st.mon='';st.n=100;render()});
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.c){const c=b.dataset.c;st.cats.has(c)?st.cats.delete(c):st.cats.add(c);save()}else st[b.dataset.x]='';st.n=100;render()});
+$('#chart').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.mon=st.mon===b.dataset.k?'':b.dataset.k;st.yr='';$('#yr').value='';st.n=100;render();$('#status').scrollIntoView({block:'start'})});
+$('#tb').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;st.mach=b.dataset.m;st.n=100;render();$('#status').scrollIntoView({block:'start'})});
+$('#more').addEventListener('click',()=>{st.n+=100;render()});
+load().then(()=>{stats();chart();render()}).catch(()=>{$('#status').textContent='データを読み込めませんでした。ページを開き直してください。'});
+}
+</script>
+</body>
+</html>
