@@ -1,4 +1,4 @@
-[
+{"meta":{"built": "2026-12-13", "latest": "2026-12-09"},"rows":[
 ["2026-12-09", "ホバリオン", "調整", "ホバリオンBD", "威力：26→30（内蔵強化0枚）、28→34（1枚）、30→38（2枚）", "メンテナンスの実施（2026/12/09）", "https://cosmicbreak-universal.com/info/topic/maintenance/26685"],
 ["2026-12-09", "ホバリオンGld", "調整", "ホバリオンGldBD", "威力：26→30（内蔵強化0枚）、28→34（1枚）、30→38（2枚）", "メンテナンスの実施（2026/12/09）", "https://cosmicbreak-universal.com/info/topic/maintenance/26685"],
 ["2026-12-09", "ナイア・サーバルNV", "登場", "", "ヒーローガラポン更新（Season23-3）でゴールドに登場", "メンテナンスの実施（2026/12/09）", "https://cosmicbreak-universal.com/info/topic/maintenance/26685"],
@@ -3240,4 +3240,4 @@
 ["2021-01-21", "（機体共通の武器・パーツ）", "修正", "テフテフノカザリ", "パラメータの誤りを修正：HP+5、CAPA+5、STR+1", "メンテナンスの実施（2021/01/21）", "https://cosmicbreak-universal.com/info/topic/maintenance/242"],
 ["2021-01-21", "（全体）", "修正", "ランクアップ報酬・初期UC", "ランクアップ報酬に「チューンアップセット」のキューブを追加、初期UC 3,000→30,000UC（正式サービスにも適用予定）", "メンテナンスの実施（2021/01/21）", "https://cosmicbreak-universal.com/info/topic/maintenance/242"],
 ["2021-01-20", "（全体）", "その他", "βテスト", "βテスト開始（予定の15:00から18:00に延期）", "【重要】βテスト開始時間の延期に関して", "https://cosmicbreak-universal.com/info/topic/maintenance/223"]
-]
+]}

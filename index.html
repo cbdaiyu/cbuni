@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CBUNI 調整履歴</title>
+<title>CBUNI 調整履歴（非公式）</title>
 <meta name="claude:search" content="コズミックブレイクユニバーサル（CBUNI）の公式メンテナンス記事から集めた、機体ごとのバランス調整・不具合修正・新機体登場の履歴を検索できるページ。機体名やパーツ名で検索し、区分や年で絞り込み、月ごとの調整件数の棒グラフから時期を選べる。白地に赤のアクセントの、ロボットの仕様書風の一覧。パッチノート検索、アップデート履歴データベースとも呼べる。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
@@ -18,6 +18,8 @@ body{background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans JP",system-u
 header{background:var(--steel);border-bottom:3px solid var(--red)}
 h1{font:700 clamp(32px,5vw,52px)/1.05 "Chakra Petch","Noto Sans JP",sans-serif;margin:0 0 8px}
 .lead{margin:0;color:var(--mut);max-width:70ch}
+.eyebrow{display:inline-block;margin:0 0 8px;font-size:13px;font-weight:700;padding:1px 8px;border:1px solid var(--mut);color:var(--mut)}
+.upd{margin:10px 0 0;font-size:13px;color:var(--mut)}
 .notice{margin:14px 0 0;max-width:70ch;padding:10px 14px;border-left:4px solid var(--gold);background:var(--bg);font-size:14px}
 .figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:24px 0 18px}
 .fig{border-top:2px solid var(--ink);padding-top:6px}
@@ -63,9 +65,11 @@ footer ul{margin:0;padding-left:1.2em}
 </head>
 <body>
 <header class="band"><div class="wrap">
+<p class="eyebrow">非公式ファンページ</p>
 <h1>CBUNI 調整履歴</h1>
 <p class="lead" id="lead">公式サイトのメンテナンス記事から、機体ごとのバランス調整・不具合修正・新機体の登場を集めました。</p>
-<p class="notice" role="note"><strong>ご注意：</strong>このページは、公式サイトの情報を生成AIを利用して簡易的にまとめたものです。拾い漏れや誤表記のおそれがあります。各行に情報源の記事へのリンクを載せているので、正確な情報はそちらから確認してください。</p>
+<p class="notice" role="note"><strong>ご注意：</strong>このページはプレイヤーが個人で作った非公式のファンページで、CBUNIの運営とは関係ありません。公式サイトの情報を生成AIを利用して簡易的にまとめたものです。拾い漏れや誤表記のおそれがあります。各行に情報源の記事へのリンクを載せているので、正確な情報はそちらから確認してください。</p>
+<p class="upd" id="upd"></p>
 <div class="figs" id="figs"></div>
 <div id="chart" role="group" aria-label="月ごとの件数。棒を押すとその月に絞り込み"></div>
 <div id="yrs"></div>
@@ -136,7 +140,8 @@ async function load(){
   const res=await fetch('data.json');const rd=res.body.getReader();const parts=[];let got=0;
   for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;$('#status').textContent=`データを読み込んでいます… ${Math.round(got/1024)} KB`}
   const buf=new Uint8Array(got);let o=0;for(const p of parts){buf.set(p,o);o+=p.length}
-  D=JSON.parse(new TextDecoder().decode(buf));
+  const J=JSON.parse(new TextDecoder().decode(buf));
+  if(Array.isArray(J))D=J;else{D=J.rows;const m=J.meta||{},f=d=>String(d).replaceAll('-','/');if(m.built)$('#upd').textContent=`最終更新 ${f(m.built)}`+(m.latest?`（${f(m.latest)} の記事まで反映）`:'')}
 }
 let tm;
 $('#q').addEventListener('input',e=>{clearTimeout(tm);tm=setTimeout(()=>{st.q=e.target.value;st.n=100;render()},150)});
