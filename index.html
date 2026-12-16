@@ -190,9 +190,9 @@ const all=()=>[...C.videos,...C.notes].sort((a,b)=>b.date.localeCompare(a.date))
 function related(){
   const q=st.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   let hit=null;
-  if(st.mach)hit=n=>n===st.mach;
+  if(st.mach){const ms=st.mach.split(/[/／]/).map(x=>x.trim());hit=n=>ms.includes(n)}
   else if(q.length)hit=n=>q.every(w=>n.toLowerCase().includes(w));
-  const items=hit?all().filter(it=>(it.m||[]).some(m=>hit(m.n))):[];
+  const items=hit?all().filter(it=>(it.m||[]).some(m=>hit(m.n))||(!st.mach&&q.every(w=>short(it.title).toLowerCase().includes(w)))):[];
   $('#rel').hidden=!items.length;
   $('#relc').innerHTML=items.slice(0,8).map(it=>card(it,hit)).join('');
 }

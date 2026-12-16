@@ -8,7 +8,7 @@
 既存の content.json の項目は残したまま、新しいものを足して上書きする。
 機体名は data.json の機体名と、概要欄のチャプター（「2:22 金枠 フラウ・アドネSQ」の形）から拾う。
 """
-import argparse, json, re, sys, urllib.request
+import argparse, json, re, sys, unicodedata, urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from pathlib import Path
@@ -19,6 +19,7 @@ NOTE_USER = ""  # noteのユーザーID（note.com/〇〇 の〇〇）。決ま�
 NS = {"a": "http://www.w3.org/2005/Atom", "yt": "http://www.youtube.com/xml/schemas/2015",
       "m": "http://search.yahoo.com/mrss/"}
 FRAME = re.compile(r"^(金枠|銀枠|銅枠|青枠|ゴールド|シルバー|ブロンズ|ブルー)\s*")
+TITLE = re.compile(r"挙動参考：([^【]+?)\s*【")
 CHAP = re.compile(r"^\s*(?:(\d+):)?(\d{1,2}):(\d{2})\s+(.+?)\s*$")
 
 
@@ -27,15 +28,29 @@ def fetch(url):
     return urllib.request.urlopen(req, timeout=30).read()
 
 
+def norm(t):
+    """表記ゆれ（全角半角・空白・ひらがなの「ぺ」・半角中黒）を吸収して比べるための形"""
+    t = unicodedata.normalize("NFKC", t).replace("ぺ", "ペ").replace("べ", "ベ").replace("･", "・")
+    return re.sub(r"\s+", "", t)
+
+
 def machine_names():
+    """{正規化した名前: data.json での表記}。「A/B」のようにまとめて書かれた行は分ける"""
     d = json.loads((ROOT / "data.json").read_text())
     rows = d["rows"] if isinstance(d, dict) else d
-    return sorted({r[1] for r in rows if len(r[1]) >= 3}, key=len, reverse=True)
+    out = {}
+    for r in rows:
+        for n in re.split(r"[/／]", r[1]):
+            n = n.strip()
+            if len(n) >= 3:
+                out.setdefault(norm(n), n)
+    return dict(sorted(out.items(), key=lambda kv: len(kv[0]), reverse=True))
 
 
 def find_names(text, names):
-    hit = [n for n in names if n in text]
-    return [n for n in hit if not any(n != m and n in m for m in hit)]
+    t = norm(text)
+    hit = [k for k in names if k in t]
+    return [names[k] for k in hit if not any(k != m and k in m for m in hit)]
 
 
 def tag(title, desc, names):
@@ -53,6 +68,11 @@ def tag(title, desc, names):
         for n in hits:
             if n not in seen:
                 seen.add(n); out.append({"n": n, "t": sec})
+    m = TITLE.search(title)
+    if m and "ガラポン" not in m.group(1):
+        for n in find_names(m.group(1), names) or [m.group(1).strip()]:
+            if n not in seen:
+                seen.add(n); out.append({"n": n, "t": None})
     for n in find_names(title + "\n" + (desc or ""), names):
         if n not in seen:
             seen.add(n); out.append({"n": n, "t": None})
@@ -100,6 +120,17 @@ def note_rss(names):
                "m": tag(title, desc, names)}
 
 
+def merge(old, new):
+    """新しい情報で上書きしつつ、機体の一覧は足し合わせる（概要欄から取れた再生位置を消さない）"""
+    if not old:
+        return new
+    ms = {m["n"]: m for m in old.get("m", [])}
+    for m in new.get("m", []):
+        if m["n"] not in ms or ms[m["n"]]["t"] is None:
+            ms[m["n"]] = m
+    return {**old, **new, "m": list(ms.values())}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--videos", help="追加で取り込む動画一覧JSON")
@@ -117,10 +148,10 @@ def main():
         src.append(youtube_rss(names))
     for s in src:
         for v in s:
-            vids[v["id"]] = {**vids.get(v["id"], {}), **v}
+            vids[v["id"]] = merge(vids.get(v["id"]), v)
     if not a.offline:
         for n in note_rss(names):
-            notes[n["url"]] = {**notes.get(n["url"], {}), **n}
+            notes[n["url"]] = merge(notes.get(n["url"]), n)
     out = {"built": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
            "videos": sorted(vids.values(), key=lambda v: v["date"], reverse=True),
            "notes": sorted(notes.values(), key=lambda n: n["date"], reverse=True)}
