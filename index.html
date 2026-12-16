@@ -58,12 +58,37 @@ td a{color:var(--mut);font-size:13px}
 #more{margin:16px 0;min-height:44px;padding:0 20px;border:2px solid var(--ink);background:var(--bg);cursor:pointer}
 footer{border-top:1px solid var(--line);color:var(--mut);font-size:13px}
 footer ul{margin:0;padding-left:1.2em}
+nav.tabs{position:sticky;top:0;z-index:5;background:var(--ink);padding-block:0}
+nav.tabs .wrap{display:flex;gap:4px;overflow-x:auto}
+nav.tabs a{color:var(--bg);text-decoration:none;font-weight:700;padding:12px 16px;min-height:44px;border-bottom:4px solid transparent;white-space:nowrap}
+nav.tabs a[aria-current=page]{border-color:var(--red)}
+nav.tabs a:hover{background:color-mix(in srgb,var(--bg) 12%,transparent)}
+[data-view][hidden]{display:none}
+#rel{margin:20px 0 0;border:2px solid var(--ink);padding:12px 14px}
+#rel h2,.vh h2{font-size:15px;margin:0 0 10px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+.card{display:flex;flex-direction:column;gap:6px;border-top:2px solid var(--ink);padding-top:8px}
+.card img{width:100%;aspect-ratio:16/9;object-fit:cover;background:var(--steel);display:block}
+.card .ti{color:var(--ink);font-weight:500;text-decoration:none;line-height:1.45}
+.card .ti:hover{text-decoration:underline}
+.card .meta{font-size:13px;color:var(--mut);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ms{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px}
+.ms button{border:0;background:none;padding:0;color:var(--blue);text-decoration:underline;cursor:pointer}
+.ms a{color:var(--mut)}
+.ms .hit{font-weight:700;background:color-mix(in srgb,var(--gold) 25%,transparent)}
+.kind{font-size:12px;padding:0 6px;border:1px solid currentColor}
+.kind.short{color:var(--red)}.kind.live{color:var(--blue)}.kind.video{color:var(--mut)}.kind.note{color:var(--gold)}
+.empty{color:var(--mut);padding:24px 0}
 @media(max-width:600px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.ctl{grid-template-columns:minmax(0,1fr)}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;white-space:normal;color:var(--mut);font-size:13px}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
+<nav class="tabs band" aria-label="ページ切り替え"><div class="wrap">
+<a href="#history" data-tab="history">調整履歴</a><a href="#videos" data-tab="videos">動画</a><a href="#notes" data-tab="notes">記事</a>
+</div></nav>
+<div data-view="history">
 <header class="band"><div class="wrap">
 <p class="eyebrow">非公式ファンページ</p>
 <h1>CBUNI 調整履歴</h1>
@@ -81,11 +106,26 @@ footer ul{margin:0;padding-left:1.2em}
 <div><label for="yr">年</label><select id="yr"><option value="">すべての年</option></select></div>
 </div>
 <div class="chips" id="chips"></div>
+<section id="rel" hidden aria-live="polite"><h2>関連する動画・記事</h2><div class="cards" id="relc"></div></section>
 <p id="status" aria-live="polite">データを読み込んでいます…</p>
 <div class="scroll"><table class="stack"><thead><tr><th>日付</th><th>機体</th><th>区分</th><th>パーツ・武器</th><th>内容</th><th>記事</th></tr></thead><tbody id="tb"></tbody></table></div>
 <button id="more" hidden>さらに表示</button>
 </div></main>
-<footer class="band"><div class="wrap">
+</div>
+<main class="band" data-view="videos" hidden><div class="wrap vh">
+<h2 style="font:700 clamp(26px,4vw,40px)/1.1 'Chakra Petch','Noto Sans JP',sans-serif;margin:0 0 16px">動画</h2>
+<div class="ctl"><div><label for="vq">タイトル・機体名で検索</label><input type="search" id="vq" list="ml" placeholder="例：シームーマオ、挙動参考" autocomplete="off"></div></div>
+<div class="chips" id="vchips"></div>
+<p id="vstatus" aria-live="polite"></p>
+<div class="cards" id="vlist"></div>
+</div></main>
+<main class="band" data-view="notes" hidden><div class="wrap vh">
+<h2 style="font:700 clamp(26px,4vw,40px)/1.1 'Chakra Petch','Noto Sans JP',sans-serif;margin:0 0 16px">記事</h2>
+<div class="ctl"><div><label for="nq">タイトル・機体名で検索</label><input type="search" id="nq" list="ml" placeholder="例：バリア" autocomplete="off"></div></div>
+<p id="nstatus" aria-live="polite"></p>
+<div class="cards" id="nlist"></div>
+</div></main>
+<footer class="band" data-view="history"><div class="wrap">
 <ul>
 <li>出典は公式サイトのお知らせ「メンテナンス」タブの記事です。2021/01〜02の記事はβテスト期間のもので、正式サービス後と数値が違う場合があります。</li>
 <li>調整表が画像の記事はスクリーンショットから読み取りました。大事な数値は元の記事で確かめてください。</li>
@@ -101,7 +141,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const CATS=[['調整','調整'],['修正','修正'],['登場','新機体・登場'],['その他','その他']];
 const st={q:'',yr:'',mon:'',mach:'',cats:new Set(['調整','修正','登場']),n:100};
 try{const s=JSON.parse(localStorage.getItem('cbuni-hist')||'null');if(s){st.cats=new Set(s.cats);}}catch(e){}
-let D=[];
+let D=[],C={videos:[],notes:[]};
 const save=()=>{try{localStorage.setItem('cbuni-hist',JSON.stringify({cats:[...st.cats]}))}catch(e){}};
 function chips(){
   $('#chips').innerHTML=CATS.map(([k,l])=>`<button class="chip" data-c="${k}" aria-pressed="${st.cats.has(k)}">${l}</button>`).join('')
@@ -118,6 +158,7 @@ function render(){
   $('#status').textContent=f.length?`${f.length.toLocaleString()}件${f.length>st.n?`（新しい順に${st.n}件まで表示）`:''}`:'見つかりませんでした。言葉を短くするか、区分や年の絞り込みを外してください。';
   $('#tb').innerHTML=f.slice(0,st.n).map(r=>`<tr><td class="d">${esc(r[0].replaceAll('-','/'))}</td><td class="m"><button data-m="${esc(r[1])}">${esc(r[1])}</button></td><td><span class="tag ${esc(r[2])}">${r[2]==='登場'?'新機体・登場':esc(r[2])}</span></td><td>${esc(r[3])}</td><td>${esc(r[4])}</td><td><a href="${esc(r[6])}" target="_blank" rel="noopener">${esc(r[5])}</a></td></tr>`).join('');
   $('#more').hidden=f.length<=st.n;
+  related();
   document.querySelectorAll('#chart button').forEach(b=>b.classList.toggle('on',b.dataset.k===st.mon));
 }
 function chart(){
@@ -136,6 +177,49 @@ function stats(){
   $('#figs').innerHTML=[['r',c('調整'),'バランス調整'],['',c('修正'),'挙動が変わる修正'],['',c('登場'),'新機体・登場'],['',arts,`記事（〜${last}）`]].map(([cl,n,l])=>`<div class="fig ${cl}"><b>${n.toLocaleString()}</b><span>${l}</span></div>`).join('');
   $('#ml').innerHTML=[...new Set(D.map(r=>r[1]))].sort().map(n=>`<option value="${esc(n)}">`).join('');
 }
+const KIND={video:'動画',short:'ショート',live:'配信',note:'note'};
+const fmt=t=>t==null?'':`${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`;
+const vurl=(v,t)=>v.kind==='short'?`https://www.youtube.com/shorts/${v.id}`:`https://www.youtube.com/watch?v=${v.id}${t?`&t=${t}s`:''}`;
+function card(it,hit){
+  const isV=!!it.id, url=isV?vurl(it):it.url;
+  const ms=(it.m||[]).map(m=>{const h=hit&&hit(m.n);return `<span${h?' class="hit"':''}><button data-m="${esc(m.n)}" title="この機体の調整履歴を見る">${esc(m.n)}</button>${isV&&m.t!=null?` <a href="${esc(vurl(it,m.t))}" target="_blank" rel="noopener">▶${fmt(m.t)}</a>`:''}</span>`}).join('');
+  return `<div class="card">${isV?`<a href="${esc(url)}" target="_blank" rel="noopener" tabindex="-1"><img loading="lazy" alt="" src="https://i.ytimg.com/vi/${esc(it.id)}/mqdefault.jpg"></a>`:''}<a class="ti" href="${esc(url)}" target="_blank" rel="noopener" title="${esc(it.title)}">${esc(short(it.title))}</a><div class="meta"><span class="kind ${isV?esc(it.kind):'note'}">${KIND[isV?it.kind:'note']}</span>${esc(it.date.replaceAll('-','/'))}</div>${ms?`<div class="ms">${ms}</div>`:''}</div>`;
+}
+const short=t=>t.replace(/【[^】]*(コズミックブレイクユニバーサル|CosmicBreakUniversal)[^】]*】/gi,'').replace(/\s*#\S+/g,'').trim()||t;
+const all=()=>[...C.videos,...C.notes].sort((a,b)=>b.date.localeCompare(a.date));
+function related(){
+  const q=st.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  let hit=null;
+  if(st.mach)hit=n=>n===st.mach;
+  else if(q.length)hit=n=>q.every(w=>n.toLowerCase().includes(w));
+  const items=hit?all().filter(it=>(it.m||[]).some(m=>hit(m.n))):[];
+  $('#rel').hidden=!items.length;
+  $('#relc').innerHTML=items.slice(0,8).map(it=>card(it,hit)).join('');
+}
+const vst={q:'',k:''};
+function textHit(it,q){const s=(it.title+' '+(it.m||[]).map(m=>m.n).join(' ')).toLowerCase();return q.every(w=>s.includes(w))}
+function renderV(){
+  const q=vst.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  $('#vchips').innerHTML=[['','すべて'],['video','動画'],['short','ショート'],['live','配信']].map(([k,l])=>`<button class="chip" data-k="${k}" aria-pressed="${vst.k===k}">${l}</button>`).join('');
+  const f=C.videos.filter(v=>(!vst.k||v.kind===vst.k)&&textHit(v,q));
+  $('#vstatus').textContent=C.videos.length?`${f.length}本`:'';
+  const hit=q.length?n=>q.every(w=>n.toLowerCase().includes(w)):null;
+  $('#vlist').innerHTML=f.map(v=>card(v,hit)).join('')||`<p class="empty">${C.videos.length?'見つかりませんでした。':'動画はまだ登録されていません。'}</p>`;
+}
+function renderN(){
+  const q=($('#nq').value||'').trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const f=C.notes.filter(n=>textHit(n,q));
+  $('#nstatus').textContent=C.notes.length?`${f.length}本`:'';
+  const hit=q.length?n=>q.every(w=>n.toLowerCase().includes(w)):null;
+  $('#nlist').innerHTML=f.map(n=>card(n,hit)).join('')||`<p class="empty">${C.notes.length?'見つかりませんでした。':'noteの記事は準備中です。'}</p>`;
+}
+function route(){
+  const t=['videos','notes'].includes(location.hash.slice(1))?location.hash.slice(1):'history';
+  document.querySelectorAll('[data-view]').forEach(e=>e.hidden=e.dataset.view!==t);
+  document.querySelectorAll('nav.tabs a').forEach(a=>a.dataset.tab===t?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+}
+function showMach(m){st.mach=m;st.q='';$('#q').value='';st.n=100;if(location.hash!=='#history'&&location.hash!=='')location.hash='#history';render();$('#status').scrollIntoView({block:'start'})}
+async function loadC(){try{const r=await fetch('content.json');if(r.ok)C=await r.json()}catch(e){}}
 async function load(){
   const res=await fetch('data.json');const rd=res.body.getReader();const parts=[];let got=0;
   for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;$('#status').textContent=`データを読み込んでいます… ${Math.round(got/1024)} KB`}
@@ -148,7 +232,13 @@ $('#q').addEventListener('input',e=>{clearTimeout(tm);tm=setTimeout(()=>{st.q=e.
 $('#yr').addEventListener('change',e=>{st.yr=e.target.value;st.mon='';st.n=100;render()});
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.c){const c=b.dataset.c;st.cats.has(c)?st.cats.delete(c):st.cats.add(c);save()}else st[b.dataset.x]='';st.n=100;render()});
 $('#chart').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.mon=st.mon===b.dataset.k?'':b.dataset.k;st.yr='';$('#yr').value='';st.n=100;render();$('#status').scrollIntoView({block:'start'})});
-$('#tb').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;st.mach=b.dataset.m;st.n=100;render();$('#status').scrollIntoView({block:'start'})});
+$('#tb').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(b)showMach(b.dataset.m)});
+for(const id of ['#relc','#vlist','#nlist'])$(id).addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(b)showMach(b.dataset.m)});
+$('#vq').addEventListener('input',e=>{vst.q=e.target.value;renderV()});
+$('#vchips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;vst.k=b.dataset.k;renderV()});
+$('#nq').addEventListener('input',renderN);
+addEventListener('hashchange',route);route();
+loadC().then(()=>{renderV();renderN();if(D.length)render()});
 $('#more').addEventListener('click',()=>{st.n+=100;render()});
 load().then(()=>{stats();chart();render()}).catch(()=>{$('#status').textContent='データを読み込めませんでした。ページを開き直してください。'});
 }

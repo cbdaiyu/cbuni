@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+"""YouTube動画・note記事の一覧を content.json にまとめる。
+
+使い方:
+  python3 tools/build_content.py                 # YouTubeのRSS（最新15本）とnoteのRSSを取り込む
+  python3 tools/build_content.py --videos x.json # まとめて取った動画一覧（JSON配列）も取り込む
+
+既存の content.json の項目は残したまま、新しいものを足して上書きする。
+機体名は data.json の機体名と、概要欄のチャプター（「2:22 金枠 フラウ・アドネSQ」の形）から拾う。
+"""
+import argparse, json, re, sys, urllib.request
+import xml.etree.ElementTree as ET
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+CHANNEL_ID = "UCiu6Dkgan4xfgyYXxcBzn1g"
+NOTE_USER = ""  # noteのユーザーID（note.com/〇〇 の〇〇）。決まったら入れる
+NS = {"a": "http://www.w3.org/2005/Atom", "yt": "http://www.youtube.com/xml/schemas/2015",
+      "m": "http://search.yahoo.com/mrss/"}
+FRAME = re.compile(r"^(金枠|銀枠|銅枠|青枠|ゴールド|シルバー|ブロンズ|ブルー)\s*")
+CHAP = re.compile(r"^\s*(?:(\d+):)?(\d{1,2}):(\d{2})\s+(.+?)\s*$")
+
+
+def fetch(url):
+    req = urllib.request.Request(url, headers={"User-Agent": "cbuni-portal-builder", "Accept-Language": "ja"})
+    return urllib.request.urlopen(req, timeout=30).read()
+
+
+def machine_names():
+    d = json.loads((ROOT / "data.json").read_text())
+    rows = d["rows"] if isinstance(d, dict) else d
+    return sorted({r[1] for r in rows if len(r[1]) >= 3}, key=len, reverse=True)
+
+
+def find_names(text, names):
+    hit = [n for n in names if n in text]
+    return [n for n in hit if not any(n != m and n in m for m in hit)]
+
+
+def tag(title, desc, names):
+    """[{"n": 機体名, "t": 秒 or None}] を返す。チャプターにあるものは秒つき。"""
+    out, seen = [], set()
+    for line in (desc or "").splitlines():
+        m = CHAP.match(line)
+        if not m:
+            continue
+        sec = int(m.group(1) or 0) * 3600 + int(m.group(2)) * 60 + int(m.group(3))
+        label = m.group(4)
+        hits = find_names(label, names)
+        if not hits and FRAME.match(label):
+            hits = [FRAME.sub("", label)]  # data.jsonにまだ無い機体も、枠つきの章なら機体名として扱う
+        for n in hits:
+            if n not in seen:
+                seen.add(n); out.append({"n": n, "t": sec})
+    for n in find_names(title + "\n" + (desc or ""), names):
+        if n not in seen:
+            seen.add(n); out.append({"n": n, "t": None})
+    return out
+
+
+def kind_of(title, desc, link, given=None):
+    if given in ("short", "live", "long"):
+        return {"long": "video"}.get(given, given)
+    if "/shorts/" in (link or ""):
+        return "short"
+    if "今夜はコズミック" in title or "配信" in (desc or "")[:40]:
+        return "live"
+    return "video"
+
+
+def youtube_rss(names):
+    root = ET.fromstring(fetch(f"https://www.youtube.com/feeds/videos.xml?channel_id={CHANNEL_ID}"))
+    for e in root.findall("a:entry", NS):
+        title = e.find("a:title", NS).text or ""
+        desc = e.find("m:group/m:description", NS).text or ""
+        link = e.find("a:link", NS).get("href")
+        yield {"id": e.find("yt:videoId", NS).text, "title": title,
+               "date": e.find("a:published", NS).text[:10], "kind": kind_of(title, desc, link),
+               "m": tag(title, desc, names)}
+
+
+def videos_file(path, names):
+    for v in json.loads(Path(path).read_text()):
+        title, desc = v.get("title", ""), v.get("description", "")
+        yield {"id": v["id"], "title": title, "date": (v.get("date") or v.get("publishedAt", ""))[:10],
+               "kind": kind_of(title, desc, v.get("url", ""), v.get("kind") or v.get("videoType")),
+               "m": tag(title, desc, names)}
+
+
+def note_rss(names):
+    if not NOTE_USER:
+        return
+    root = ET.fromstring(fetch(f"https://note.com/{NOTE_USER}/rss"))
+    for it in root.iter("item"):
+        title = it.findtext("title") or ""
+        desc = re.sub(r"<[^>]+>", "", it.findtext("description") or "")
+        d = datetime.strptime(it.findtext("pubDate"), "%a, %d %b %Y %H:%M:%S %z").astimezone(timezone.utc)
+        yield {"url": it.findtext("link"), "title": title, "date": d.strftime("%Y-%m-%d"),
+               "m": tag(title, desc, names)}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--videos", help="追加で取り込む動画一覧JSON")
+    ap.add_argument("--offline", action="store_true", help="RSSを取りに行かない")
+    a = ap.parse_args()
+    names = machine_names()
+    path = ROOT / "content.json"
+    cur = json.loads(path.read_text()) if path.exists() else {"videos": [], "notes": []}
+    vids = {v["id"]: v for v in cur["videos"]}
+    notes = {n["url"]: n for n in cur["notes"]}
+    src = []
+    if a.videos:
+        src.append(videos_file(a.videos, names))
+    if not a.offline:
+        src.append(youtube_rss(names))
+    for s in src:
+        for v in s:
+            vids[v["id"]] = {**vids.get(v["id"], {}), **v}
+    if not a.offline:
+        for n in note_rss(names):
+            notes[n["url"]] = {**notes.get(n["url"], {}), **n}
+    out = {"built": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
+           "videos": sorted(vids.values(), key=lambda v: v["date"], reverse=True),
+           "notes": sorted(notes.values(), key=lambda n: n["date"], reverse=True)}
+    path.write_text(json.dumps(out, ensure_ascii=False, indent=0) + "\n")
+    print(f"videos {len(out['videos'])}, notes {len(out['notes'])}", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()
