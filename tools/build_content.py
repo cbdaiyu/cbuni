@@ -15,7 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CHANNEL_ID = "UCiu6Dkgan4xfgyYXxcBzn1g"
-NOTE_USER = ""  # noteのユーザーID（note.com/〇〇 の〇〇）。決まったら入れる
+NOTE_USER = "daiyu_cb"  # noteのユーザーID（note.com/daiyu_cb）
 NS = {"a": "http://www.w3.org/2005/Atom", "yt": "http://www.youtube.com/xml/schemas/2015",
       "m": "http://search.yahoo.com/mrss/"}
 FRAME = re.compile(r"^(金枠|銀枠|銅枠|青枠|ゴールド|シルバー|ブロンズ|ブルー)\s*")
