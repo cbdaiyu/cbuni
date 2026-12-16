@@ -1,0 +1,37 @@
+# 毎週、YouTubeとnoteの新着を content.json に取り込む
+name: 動画・記事の一覧を更新
+
+on:
+  schedule:
+    - cron: "17 19 * * 1"  # 毎週火曜 4:17（日本時間）
+  workflow_dispatch:        # Actions の画面から手動でも動かせる
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-content
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 一覧を作り直す
+        run: python3 tools/build_content.py
+      - name: 変わっていたらコミット
+        run: |
+          # 日付（built）だけの変化ならコミットしない
+          if git diff --quiet -I '"built"' -- content.json; then
+            echo "新着なし"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add content.json
+          git commit -m "動画・記事の一覧を自動更新"
+          git push
