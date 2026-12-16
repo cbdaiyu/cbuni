@@ -18,6 +18,7 @@ CHANNEL_ID = "UCiu6Dkgan4xfgyYXxcBzn1g"
 NOTE_USER = "daiyu_cb"  # noteのユーザーID（note.com/daiyu_cb）
 NS = {"a": "http://www.w3.org/2005/Atom", "yt": "http://www.youtube.com/xml/schemas/2015",
       "m": "http://search.yahoo.com/mrss/"}
+IGNORE_TAGS = {"コズミックブレイク", "コズミックブレイクユニバーサル", "CBUNI", "CBUni", "CosmicBreakUniversal", "CosmicBreak"}
 FRAME = re.compile(r"^(金枠|銀枠|銅枠|青枠|ゴールド|シルバー|ブロンズ|ブルー)\s*")
 TITLE = re.compile(r"挙動参考：([^【]+?)\s*【")
 CHAP = re.compile(r"^\s*(?:(\d+):)?(\d{1,2}):(\d{2})\s+(.+?)\s*$")
@@ -108,19 +109,15 @@ def videos_file(path, names):
                "m": tag(title, desc, names)}
 
 
-def note_body(url):
-    """記事ページから本文のテキストだけを取り出す"""
+def note_tags(url):
+    """記事ページからハッシュタグを取り出す（#は付けない）"""
     s = fetch(url).decode("utf-8", "replace")
-    i = s.find("note-common-styles__textnote-body")
-    if i < 0:
-        return ""
-    body = s[i:s.find("</article>", i)]
-    body = re.sub(r"<(script|style)[^>]*>.*?</\1>", "", body, flags=re.S)
-    return html.unescape(re.sub(r"<[^>]+>", "\n", body))
+    return list(dict.fromkeys(html.unescape(t) for t in re.findall(r'data-testid="hashtag-tag-([^"]+)"', s)))
 
 
-def note_rss(names, known):
-    """noteのRSSから記事を取り、まだ読んでいない記事は本文も読んで機体名を拾う"""
+def note_rss(names):
+    """noteのRSSから記事を取り、各記事のハッシュタグのうち機体名と一致するものを機体として扱う。
+    本文からは拾わない。タグは後から付け直せるので毎回読み直す。"""
     if not NOTE_USER:
         return
     root = ET.fromstring(fetch(f"https://note.com/{NOTE_USER}/rss"))
@@ -128,11 +125,13 @@ def note_rss(names, known):
         url = it.findtext("link")
         title = it.findtext("title") or ""
         d = datetime.strptime(it.findtext("pubDate"), "%a, %d %b %Y %H:%M:%S %z")
-        item = {"url": url, "title": title, "date": d.strftime("%Y-%m-%d")}
-        if url not in known:
-            time.sleep(2)  # 連続で取りに行かない
-            item["m"] = tag(title, note_body(url), names)
-        yield item
+        time.sleep(2)  # 連続で取りに行かない
+        tags = note_tags(url)
+        ms = [{"n": names[norm(t)], "t": None} for t in tags if norm(t) in names]
+        miss = [t for t in tags if norm(t) not in names and norm(t).lower() not in {norm(x).lower() for x in IGNORE_TAGS}]
+        if miss:
+            print(f"  機体名と一致しないタグ: {title[:30]} → {', '.join(miss)}", file=sys.stderr)
+        yield {"url": url, "title": title, "date": d.strftime("%Y-%m-%d"), "m": ms}
 
 
 def merge(old, new):
@@ -165,8 +164,8 @@ def main():
         for v in s:
             vids[v["id"]] = merge(vids.get(v["id"]), v)
     if not a.offline:
-        for n in note_rss(names, notes):
-            notes[n["url"]] = merge(notes.get(n["url"]), n)
+        for n in note_rss(names):
+            notes[n["url"]] = n  # タグを外したら機体も外れるよう、足し合わせずに置き換える
     out = {"built": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
            "videos": sorted(vids.values(), key=lambda v: v["date"], reverse=True),
            "notes": sorted(notes.values(), key=lambda n: n["date"], reverse=True)}
