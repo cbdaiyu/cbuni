@@ -8,7 +8,7 @@
 既存の content.json の項目は残したまま、新しいものを足して上書きする。
 機体名は data.json の機体名と、概要欄のチャプター（「2:22 金枠 フラウ・アドネSQ」の形）から拾う。
 """
-import argparse, json, re, sys, unicodedata, urllib.request
+import argparse, html, json, re, sys, time, unicodedata, urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from pathlib import Path
@@ -108,16 +108,31 @@ def videos_file(path, names):
                "m": tag(title, desc, names)}
 
 
-def note_rss(names):
+def note_body(url):
+    """記事ページから本文のテキストだけを取り出す"""
+    s = fetch(url).decode("utf-8", "replace")
+    i = s.find("note-common-styles__textnote-body")
+    if i < 0:
+        return ""
+    body = s[i:s.find("</article>", i)]
+    body = re.sub(r"<(script|style)[^>]*>.*?</\1>", "", body, flags=re.S)
+    return html.unescape(re.sub(r"<[^>]+>", "\n", body))
+
+
+def note_rss(names, known):
+    """noteのRSSから記事を取り、まだ読んでいない記事は本文も読んで機体名を拾う"""
     if not NOTE_USER:
         return
     root = ET.fromstring(fetch(f"https://note.com/{NOTE_USER}/rss"))
     for it in root.iter("item"):
+        url = it.findtext("link")
         title = it.findtext("title") or ""
-        desc = re.sub(r"<[^>]+>", "", it.findtext("description") or "")
-        d = datetime.strptime(it.findtext("pubDate"), "%a, %d %b %Y %H:%M:%S %z").astimezone(timezone.utc)
-        yield {"url": it.findtext("link"), "title": title, "date": d.strftime("%Y-%m-%d"),
-               "m": tag(title, desc, names)}
+        d = datetime.strptime(it.findtext("pubDate"), "%a, %d %b %Y %H:%M:%S %z")
+        item = {"url": url, "title": title, "date": d.strftime("%Y-%m-%d")}
+        if url not in known:
+            time.sleep(2)  # 連続で取りに行かない
+            item["m"] = tag(title, note_body(url), names)
+        yield item
 
 
 def merge(old, new):
@@ -150,7 +165,7 @@ def main():
         for v in s:
             vids[v["id"]] = merge(vids.get(v["id"]), v)
     if not a.offline:
-        for n in note_rss(names):
+        for n in note_rss(names, notes):
             notes[n["url"]] = merge(notes.get(n["url"]), n)
     out = {"built": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
            "videos": sorted(vids.values(), key=lambda v: v["date"], reverse=True),

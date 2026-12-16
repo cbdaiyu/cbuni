@@ -66,6 +66,9 @@ nav.tabs a:hover{background:color-mix(in srgb,var(--bg) 12%,transparent)}
 [data-view][hidden]{display:none}
 #rel{margin:20px 0 0;border:2px solid var(--ink);padding:12px 14px}
 #rel h2,.vh h2{font-size:15px;margin:0 0 10px}
+#rel,#status{scroll-margin-top:64px}
+td.m .rc{display:block;white-space:nowrap;margin-top:2px;font-size:13px;color:var(--red);text-decoration:none;font-weight:700}
+td.m .rc:hover{text-decoration:underline}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
 .card{display:flex;flex-direction:column;gap:6px;border-top:2px solid var(--ink);padding-top:8px}
 .card img{width:100%;aspect-ratio:16/9;object-fit:cover;background:var(--steel);display:block}
@@ -106,7 +109,7 @@ nav.tabs a:hover{background:color-mix(in srgb,var(--bg) 12%,transparent)}
 <div><label for="yr">年</label><select id="yr"><option value="">すべての年</option></select></div>
 </div>
 <div class="chips" id="chips"></div>
-<section id="rel" hidden aria-live="polite"><h2>関連する動画・記事</h2><div class="cards" id="relc"></div></section>
+<section id="rel" hidden aria-live="polite"><h2 id="relh">関連する動画・記事</h2><div class="cards" id="relc"></div></section>
 <p id="status" aria-live="polite">データを読み込んでいます…</p>
 <div class="scroll"><table class="stack"><thead><tr><th>日付</th><th>機体</th><th>区分</th><th>パーツ・武器</th><th>内容</th><th>記事</th></tr></thead><tbody id="tb"></tbody></table></div>
 <button id="more" hidden>さらに表示</button>
@@ -141,7 +144,11 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const CATS=[['調整','調整'],['修正','修正'],['登場','新機体・登場'],['その他','その他']];
 const st={q:'',yr:'',mon:'',mach:'',cats:new Set(['調整','修正','登場']),n:100};
 try{const s=JSON.parse(localStorage.getItem('cbuni-hist')||'null');if(s){st.cats=new Set(s.cats);}}catch(e){}
-let D=[],C={videos:[],notes:[]};
+let D=[],C={videos:[],notes:[]},IDX=new Map();
+const NOTE_MIN=10; // 記事がこの本数に届いたら記事タブを出す
+const split=m=>m.split(/[/／]/).map(x=>x.trim());
+function buildIdx(){IDX=new Map();for(const it of [...C.videos,...C.notes])for(const m of it.m||[]){const e=IDX.get(m.n)||{v:0,n:0};it.id?e.v++:e.n++;IDX.set(m.n,e)}}
+function rc(m){let v=0,n=0;for(const x of split(m)){const e=IDX.get(x);if(e){v+=e.v;n+=e.n}}if(!v&&!n)return'';return `<button class="rc" data-m="${esc(m)}" title="この機体の動画・記事を表示">▶ ${[v?`動画${v}`:'',n?`記事${n}`:''].filter(Boolean).join('・')}</button>`}
 const save=()=>{try{localStorage.setItem('cbuni-hist',JSON.stringify({cats:[...st.cats]}))}catch(e){}};
 function chips(){
   $('#chips').innerHTML=CATS.map(([k,l])=>`<button class="chip" data-c="${k}" aria-pressed="${st.cats.has(k)}">${l}</button>`).join('')
@@ -156,7 +163,7 @@ function render(){
   chips();
   const f=filt();
   $('#status').textContent=f.length?`${f.length.toLocaleString()}件${f.length>st.n?`（新しい順に${st.n}件まで表示）`:''}`:'見つかりませんでした。言葉を短くするか、区分や年の絞り込みを外してください。';
-  $('#tb').innerHTML=f.slice(0,st.n).map(r=>`<tr><td class="d">${esc(r[0].replaceAll('-','/'))}</td><td class="m"><button data-m="${esc(r[1])}">${esc(r[1])}</button></td><td><span class="tag ${esc(r[2])}">${r[2]==='登場'?'新機体・登場':esc(r[2])}</span></td><td>${esc(r[3])}</td><td>${esc(r[4])}</td><td><a href="${esc(r[6])}" target="_blank" rel="noopener">${esc(r[5])}</a></td></tr>`).join('');
+  $('#tb').innerHTML=f.slice(0,st.n).map(r=>`<tr><td class="d">${esc(r[0].replaceAll('-','/'))}</td><td class="m"><button data-m="${esc(r[1])}">${esc(r[1])}</button>${rc(r[1])}</td><td><span class="tag ${esc(r[2])}">${r[2]==='登場'?'新機体・登場':esc(r[2])}</span></td><td>${esc(r[3])}</td><td>${esc(r[4])}</td><td><a href="${esc(r[6])}" target="_blank" rel="noopener">${esc(r[5])}</a></td></tr>`).join('');
   $('#more').hidden=f.length<=st.n;
   related();
   document.querySelectorAll('#chart button').forEach(b=>b.classList.toggle('on',b.dataset.k===st.mon));
@@ -190,11 +197,12 @@ const all=()=>[...C.videos,...C.notes].sort((a,b)=>b.date.localeCompare(a.date))
 function related(){
   const q=st.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   let hit=null;
-  if(st.mach){const ms=st.mach.split(/[/／]/).map(x=>x.trim());hit=n=>ms.includes(n)}
+  if(st.mach){const ms=split(st.mach);hit=n=>ms.includes(n)}
   else if(q.length)hit=n=>q.every(w=>n.toLowerCase().includes(w));
   const items=hit?all().filter(it=>(it.m||[]).some(m=>hit(m.n))||(!st.mach&&q.every(w=>short(it.title).toLowerCase().includes(w)))):[];
   $('#rel').hidden=!items.length;
-  $('#relc').innerHTML=items.slice(0,8).map(it=>card(it,hit)).join('');
+  $('#relh').textContent=st.mach?`${st.mach} の動画・記事（${items.length}件）`:`関連する動画・記事（${items.length}件${items.length>8?'、新しい順に8件':''}）`;
+  $('#relc').innerHTML=items.slice(0,st.mach?24:8).map(it=>card(it,hit)).join('');
 }
 const vst={q:'',k:''};
 function textHit(it,q){const s=(it.title+' '+(it.m||[]).map(m=>m.n).join(' ')).toLowerCase();return q.every(w=>s.includes(w))}
@@ -214,11 +222,13 @@ function renderN(){
   $('#nlist').innerHTML=f.map(n=>card(n,hit)).join('')||`<p class="empty">${C.notes.length?'見つかりませんでした。':'noteの記事は準備中です。'}</p>`;
 }
 function route(){
-  const t=['videos','notes'].includes(location.hash.slice(1))?location.hash.slice(1):'history';
+  const showN=C.notes.length>=NOTE_MIN;
+  $('nav.tabs a[data-tab=notes]').hidden=!showN;
+  const t=['videos',...(showN?['notes']:[])].includes(location.hash.slice(1))?location.hash.slice(1):'history';
   document.querySelectorAll('[data-view]').forEach(e=>e.hidden=e.dataset.view!==t);
   document.querySelectorAll('nav.tabs a').forEach(a=>a.dataset.tab===t?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
 }
-function showMach(m){st.mach=m;st.q='';$('#q').value='';st.n=100;if(location.hash!=='#history'&&location.hash!=='')location.hash='#history';render();$('#status').scrollIntoView({block:'start'})}
+function showMach(m){st.mach=m;st.q='';$('#q').value='';st.n=100;if(location.hash!=='#history'&&location.hash!=='')location.hash='#history';render();($('#rel').hidden?$('#status'):$('#rel')).scrollIntoView({block:'start'})}
 async function loadC(){try{const r=await fetch('content.json');if(r.ok)C=await r.json()}catch(e){}}
 async function load(){
   const res=await fetch('data.json');const rd=res.body.getReader();const parts=[];let got=0;
@@ -238,7 +248,7 @@ $('#vq').addEventListener('input',e=>{vst.q=e.target.value;renderV()});
 $('#vchips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;vst.k=b.dataset.k;renderV()});
 $('#nq').addEventListener('input',renderN);
 addEventListener('hashchange',route);route();
-loadC().then(()=>{renderV();renderN();if(D.length)render()});
+loadC().then(()=>{buildIdx();route();renderV();renderN();if(D.length)render()});
 $('#more').addEventListener('click',()=>{st.n+=100;render()});
 load().then(()=>{stats();chart();render()}).catch(()=>{$('#status').textContent='データを読み込めませんでした。ページを開き直してください。'});
 }
