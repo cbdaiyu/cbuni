@@ -147,7 +147,8 @@ try{const s=JSON.parse(localStorage.getItem('cbuni-hist')||'null');if(s){st.cats
 let D=[],C={videos:[],notes:[]},IDX=new Map();
 const NOTE_MIN=10; // 記事がこの本数に届いたら記事タブを出す
 const split=m=>m.split(/[/／]/).map(x=>x.trim());
-function buildIdx(){IDX=new Map();for(const it of [...C.videos,...C.notes])for(const m of it.m||[]){const e=IDX.get(m.n)||{v:0,n:0};it.id?e.v++:e.n++;IDX.set(m.n,e)}}
+const NOTES=()=>C.notes.length>=NOTE_MIN?C.notes:[]; // 記事は本数がたまるまでどこにも出さない
+function buildIdx(){IDX=new Map();for(const it of [...C.videos,...NOTES()])for(const m of it.m||[]){const e=IDX.get(m.n)||{v:0,n:0};it.id?e.v++:e.n++;IDX.set(m.n,e)}}
 function rc(m){let v=0,n=0;for(const x of split(m)){const e=IDX.get(x);if(e){v+=e.v;n+=e.n}}if(!v&&!n)return'';return `<button class="rc" data-m="${esc(m)}" title="この機体の動画・記事を表示">▶ ${[v?`動画${v}`:'',n?`記事${n}`:''].filter(Boolean).join('・')}</button>`}
 const save=()=>{try{localStorage.setItem('cbuni-hist',JSON.stringify({cats:[...st.cats]}))}catch(e){}};
 function chips(){
@@ -193,7 +194,7 @@ function card(it,hit){
   return `<div class="card">${isV?`<a href="${esc(url)}" target="_blank" rel="noopener" tabindex="-1"><img loading="lazy" alt="" src="https://i.ytimg.com/vi/${esc(it.id)}/mqdefault.jpg"></a>`:''}<a class="ti" href="${esc(url)}" target="_blank" rel="noopener" title="${esc(it.title)}">${esc(short(it.title))}</a><div class="meta"><span class="kind ${isV?esc(it.kind):'note'}">${KIND[isV?it.kind:'note']}</span>${esc(it.date.replaceAll('-','/'))}</div>${ms?`<div class="ms">${ms}</div>`:''}</div>`;
 }
 const short=t=>t.replace(/【[^】]*(コズミックブレイクユニバーサル|CosmicBreakUniversal)[^】]*】/gi,'').replace(/\s*#\S+/g,'').trim()||t;
-const all=()=>[...C.videos,...C.notes].sort((a,b)=>b.date.localeCompare(a.date));
+const all=()=>[...C.videos,...NOTES()].sort((a,b)=>b.date.localeCompare(a.date));
 function related(){
   const q=st.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   let hit=null;
@@ -222,7 +223,7 @@ function renderN(){
   $('#nlist').innerHTML=f.map(n=>card(n,hit)).join('')||`<p class="empty">${C.notes.length?'見つかりませんでした。':'noteの記事は準備中です。'}</p>`;
 }
 function route(){
-  const showN=C.notes.length>=NOTE_MIN;
+  const showN=NOTES().length>0;
   $('nav.tabs a[data-tab=notes]').hidden=!showN;
   const t=['videos',...(showN?['notes']:[])].includes(location.hash.slice(1))?location.hash.slice(1):'history';
   document.querySelectorAll('[data-view]').forEach(e=>e.hidden=e.dataset.view!==t);
