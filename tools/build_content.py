@@ -85,7 +85,7 @@ def kind_of(title, desc, link, given=None):
         return {"long": "video"}.get(given, given)
     if "/shorts/" in (link or ""):
         return "short"
-    if "今夜はコズミック" in title or "配信" in (desc or "")[:40]:
+    if "今夜はコズミック" in title or "年越し" in title or "配信" in (desc or "")[:40]:
         return "live"
     return "video"
 
